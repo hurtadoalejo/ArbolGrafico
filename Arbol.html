@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Árbol Binario</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #1a0000; color: white; margin:0; display:flex; flex-direction:column; height:100vh; }
+    h1 { color:#ff4d4d; text-align:center; margin:10px 0; }
+    .main { display:flex; flex:1; }
+    .left { width:250px; padding:15px; background:#260000; display:flex; flex-direction:column; gap:10px; }
+    .right { flex:1; padding:15px; display:flex; flex-direction:column; }
+    input,button { padding:10px; border-radius:5px; border:none; width:100%; }
+    button { background:#cc0000; color:white; cursor:pointer; transition:0.3s; }
+    button:hover { background:#ff1a1a; transform:scale(1.03); }
+    #output { background:#330000; padding:15px; border-radius:10px; min-height:100px; margin-bottom:10px; }
+    #treeWrapper { flex:1; overflow:auto; border-top:2px solid #ff1a1a; padding-top:10px; }
+    svg { width:100%; }
+    .node { fill:#ff3333; stroke:white; stroke-width:2; }
+    .text { fill:white; font-size:14px; text-anchor:middle; dominant-baseline:middle; }
+</style>
+</head>
+<body>
+
+<h1>Árbol Binario</h1>
+
+<div class="main">
+
+<div class="left">
+    <input type="number" id="value" placeholder="Solo números positivos" required>
+    <button onclick="add()">Agregar</button>
+    <button onclick="removeNode()">Eliminar</button>
+    <button onclick="clearTree()">Borrar árbol</button>
+
+    <button onclick="traverse('in')">Inorden</button>
+    <button onclick="traverse('pre')">Preorden</button>
+    <button onclick="traverse('post')">Postorden</button>
+    <button onclick="breadth()">Amplitud</button>
+
+    <button onclick="checkEmpty()">¿Está vacío?</button>
+    <button onclick="exists()">Buscar dato</button>
+    <button onclick="weight()">Peso</button>
+    <button onclick="height()">Altura</button>
+    <button onclick="level()">Nivel</button>
+    <button onclick="countLeaves()">Hojas</button>
+    <button onclick="min()">Menor</button>
+    <button onclick="max()">Mayor</button>
+</div>
+
+<div class="right">
+    <div id="output"></div>
+    <div id="treeWrapper"><svg id="tree"></svg></div>
+</div>
+
+</div>
+
+<script>
+class Node { constructor(value){ this.value=value; this.left=null; this.right=null;} }
+
+class BinaryTree {
+    constructor(){ this.root=null; }
+
+    insert(value){
+        if(this.contains(value)) return false;
+        const n=new Node(value);
+        if(!this.root){ this.root=n; return true; }
+        let c=this.root;
+        while(true){
+            if(value<c.value){ if(!c.left){c.left=n; return true;} c=c.left; }
+            else { if(!c.right){c.right=n; return true;} c=c.right; }
+        }
+    }
+
+    contains(value){
+        let c=this.root;
+        while(c){ if(value===c.value) return true; c=value<c.value?c.left:c.right; }
+        return false;
+    }
+
+    delete(value,node=this.root,parent=null){
+        if(!node) return false;
+        if(value<node.value) return this.delete(value,node.left,node);
+        if(value>node.value) return this.delete(value,node.right,node);
+
+        if(!node.left&&!node.right){
+            if(!parent) this.root=null;
+            else if(parent.left===node) parent.left=null; else parent.right=null;
+        } else if(node.left&&!node.right){
+            if(!parent) this.root=node.left;
+            else if(parent.left===node) parent.left=node.left; else parent.right=node.left;
+        } else if(!node.left&&node.right){
+            if(!parent) this.root=node.right;
+            else if(parent.left===node) parent.left=node.right; else parent.right=node.right;
+        } else {
+            let s=node.right;
+            while(s.left) s=s.left;
+            let temp=s.value;
+            this.delete(s.value);
+            node.value=temp;
+        }
+        return true;
+    }
+
+    height(node=this.root){
+        if(!node) return 0; // ahora altura = nodos en el camino
+        return 1+Math.max(this.height(node.left),this.height(node.right));
+    }
+
+    weight(node=this.root){ if(!node) return 0; return 1+this.weight(node.left)+this.weight(node.right); }
+
+    countLeaves(node=this.root){ if(!node) return 0; if(!node.left&&!node.right) return 1; return this.countLeaves(node.left)+this.countLeaves(node.right); }
+
+    min(){ if(!this.root) return null; let c=this.root; while(c.left) c=c.left; return c.value; }
+    max(){ if(!this.root) return null; let c=this.root; while(c.right) c=c.right; return c.value; }
+
+    getLevel(value,node=this.root,level=0){
+        if(!node) return -1;
+        if(node.value===value) return level;
+        if(value<node.value) return this.getLevel(value,node.left,level+1);
+        return this.getLevel(value,node.right,level+1);
+    }
+
+    inOrder(n,r=[]){ if(n){ this.inOrder(n.left,r); r.push(n.value); this.inOrder(n.right,r);} return r; }
+    preOrder(n,r=[]){ if(n){ r.push(n.value); this.preOrder(n.left,r); this.preOrder(n.right,r);} return r; }
+    postOrder(n,r=[]){ if(n){ this.postOrder(n.left,r); this.postOrder(n.right,r); r.push(n.value);} return r; }
+
+    breadth(){ let q=[],res=[]; if(this.root) q.push(this.root); while(q.length){ let n=q.shift(); res.push(n.value); if(n.left) q.push(n.left); if(n.right) q.push(n.right);} return res; }
+    clear(){ this.root=null; }
+}
+
+const tree=new BinaryTree();
+const input=document.getElementById('value');
+
+function validateInput(){
+    if(input.value===''){ output('Ingresa un número'); return null; }
+    let v=parseInt(input.value);
+    if(v<0){ output('Solo se permiten números positivos'); return null; }
+    return v;
+}
+
+function add(){ let v=validateInput(); if(v===null) return; if(!tree.insert(v)) return output('Ese número ya existe'); render(); }
+function removeNode(){ let v=validateInput(); if(v===null) return; if(!tree.delete(v)) return output('No existe ese nodo'); render(); }
+function clearTree(){ tree.clear(); render(); }
+
+function traverse(t){ let r=t==='in'?tree.inOrder(tree.root):t==='pre'?tree.preOrder(tree.root):tree.postOrder(tree.root); output('Recorrido: '+r.join(', ')); }
+function breadth(){ output('Amplitud: '+tree.breadth().join(', ')); }
+function checkEmpty(){ output(tree.root===null?'El árbol está vacío':'El árbol tiene elementos'); }
+function exists(){ let v=validateInput(); if(v===null) return; output(tree.contains(v)?'El valor SÍ existe':'El valor NO existe'); }
+function weight(){ output('Peso total: '+tree.weight()); }
+function height(){ output('Altura: '+tree.height()); }
+function level(){ let v=validateInput(); if(v===null) return; let l=tree.getLevel(v); output(l===-1?'El nodo no existe':'Nivel: '+l); }
+function countLeaves(){ output('Cantidad de hojas: '+tree.countLeaves()); }
+function min(){ output('Menor: '+tree.min()); }
+function max(){ output('Mayor: '+tree.max()); }
+
+function output(t){ document.getElementById('output').innerText=t; }
+
+function render(){
+    const svg=document.getElementById('tree');
+    svg.innerHTML='';
+    let h=tree.height();
+    svg.setAttribute('height',Math.max(400,(h+1)*90));
+
+    function draw(n,x,y,off){
+        if(!n) return;
+        if(n.left){ svg.innerHTML+=`<line x1="${x}" y1="${y}" x2="${x-off}" y2="${y+80}" stroke="white"/>`; draw(n.left,x-off,y+80,off/1.5);} 
+        if(n.right){ svg.innerHTML+=`<line x1="${x}" y1="${y}" x2="${x+off}" y2="${y+80}" stroke="white"/>`; draw(n.right,x+off,y+80,off/1.5);} 
+        svg.innerHTML+=`<circle class="node" cx="${x}" cy="${y}" r="18"/><text class="text" x="${x}" y="${y}">${n.value}</text>`;
+    }
+
+    draw(tree.root,window.innerWidth/2,40,180);
+}
+</script>
+
+</body>
+</html>
